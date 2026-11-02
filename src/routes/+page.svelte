@@ -1,11 +1,11 @@
 <script lang="ts">
-	import Card from '$lib/Card.svelte';
-	import CardStack from '$lib/CardStack.svelte';
+	import Card from '#lib/Card.svelte';
+	import CardStack from '#lib/CardStack.svelte';
 	import { onMount, tick } from 'svelte';
 	import { Spring } from 'svelte/motion';
 	import { page } from '$app/state';
-	import { replaceState } from '$app/navigation';
 	import posthog from 'posthog-js';
+	import { goto } from '$app/navigation';
 
 	let cardDeck: { suit: string; value: number }[] = $state([]);
 
@@ -39,7 +39,14 @@
 	}
 
 	let playerCards: { suit: string; value: number; placeholder: boolean }[] = $state([]);
-	let dealerCards: { suit: string; value: number; placeholder: boolean, hidden?: boolean }[] = $state([]);
+
+	let dealerCards: {
+		suit: string;
+		value: number;
+		placeholder: boolean;
+		hidden?: boolean;
+	}[] = $state([]);
+
 	let dealerScore = $derived(calculateHandValue(dealerCards));
 	let playerScore = $derived(calculateHandValue(playerCards));
 	let movingCards: {
@@ -93,7 +100,7 @@
 			y: targetRect.top + targetRect.height / 2
 		};
 
-		const spring = new Spring(start, { stiffness: 0.5, damping: 0.9 });
+		const spring = new Spring(start, { stiffness: 0.3, damping: 0.8 });
 		let id = crypto.randomUUID();
 		movingCards.push({
 			...card,
@@ -247,7 +254,7 @@
 		theme: 'dark',
 		stats: false,
 		skipAnimations: false,
-		hideFirstCard: false,
+		hideFirstCard: false
 	});
 
 	let stats = $state({
@@ -310,9 +317,9 @@
 		<CardStack color={settings.cardColor} dark={settings.darkMode} cards={cardDeck} />
 	</button>
 	{#if !settings.hideFirstCard || state === 'game-over' || state === 'dealer-turn'}
-	<div class="score dealer" style:color={dealerScore > 21 ? 'red' : 'var(--fg-1)'}>
-		{dealerScore}
-	</div>
+		<div class="score dealer" style:color={dealerScore > 21 ? 'red' : 'var(--fg-1)'}>
+			{dealerScore}
+		</div>
 	{/if}
 	<div class="score player" style:color={playerScore > 21 ? 'red' : 'var(--fg-1)'}>
 		{playerScore}
@@ -339,7 +346,8 @@
 					suit={card.suit}
 					number={card.value}
 					placeholder={card.placeholder}
-					flipped={!card.placeholder && (!(settings.hideFirstCard && i === 0) || ['dealer-turn', 'game-over'].includes(state))}
+					flipped={!card.placeholder &&
+						(!(settings.hideFirstCard && i === 0) || ['dealer-turn', 'game-over'].includes(state))}
 					color={settings.cardColor}
 				/>
 			</div>
@@ -390,21 +398,25 @@
 	<div class="status-bg" bind:this={statusBg} style:--color={endStateColor}></div>
 {/if}
 <button
-	onclick={() => replaceState('', { settings: true })}
+	onclick={() => goto('', { state: { settings: true }, replace: true, shallow: true })}
 	style="position: fixed; top: 15px; left: 15px; z-index: 998; background: none; border: none; padding: 0; font-size: 1.5em; cursor: pointer; color: var(--fg-1);"
 	title="Settings"
 >
 	<i class="fa-solid fa-gear"></i>
 </button>
 
-
-
 {#if settings.stats}
 	<div class="stats">
 		<p style="color:var(--fg-1);">Games Played: {stats.gamesPlayed}</p>
-		<p style="color:var(--green-contrast);">Player Wins: {stats.playerWins} ({percentageStats.playerWinPercentage}%)</p>
-		<p style="color:var(--red-contrast);">Dealer Wins: {stats.dealerWins} ({percentageStats.dealerWinPercentage}%)</p>
-		<p style="color:var(--yellow-contrast);">Ties: {stats.ties} ({percentageStats.tiePercentage}%)</p>
+		<p style="color:var(--green-contrast);">
+			Player Wins: {stats.playerWins} ({percentageStats.playerWinPercentage}%)
+		</p>
+		<p style="color:var(--red-contrast);">
+			Dealer Wins: {stats.dealerWins} ({percentageStats.dealerWinPercentage}%)
+		</p>
+		<p style="color:var(--yellow-contrast);">
+			Ties: {stats.ties} ({percentageStats.tiePercentage}%)
+		</p>
 	</div>
 {/if}
 
@@ -416,7 +428,7 @@
 	<h2 style="margin-top: 0;">
 		Settings
 		<button
-			onclick={() => replaceState('', { settings: false })}
+			onclick={() => goto('', { state: { settings: false }, replace: true, shallow: true })}
 			style="background: none; border: none; padding: 0; cursor: pointer; position: absolute; top: 15px; right: 15px; font-size: 1em; color: var(--fg-1);"
 			title="Close"
 		>
@@ -472,10 +484,11 @@
 				id="stats"
 				class="checkbox"
 				bind:checked={settings.stats}
-				onchange={() => posthog.capture('settings_changed', { setting: 'show_stats', value: settings.stats })}
+				onchange={() =>
+					posthog.capture('settings_changed', { setting: 'show_stats', value: settings.stats })}
 			/>
 			<button
-				onclick={() => stats = { gamesPlayed: 0, playerWins: 0, dealerWins: 0, ties: 0 }}
+				onclick={() => (stats = { gamesPlayed: 0, playerWins: 0, dealerWins: 0, ties: 0 })}
 				class="button"
 				style="--color: var(--red); font-size: 0.9em; padding: 0.25em 0.5em;"
 				title="Reset Stats"
@@ -490,9 +503,15 @@
 				id="skipAnimations"
 				class="checkbox"
 				bind:checked={settings.skipAnimations}
-				onchange={() => posthog.capture('settings_changed', { setting: 'skip_animations', value: settings.skipAnimations })}
+				onchange={() =>
+					posthog.capture('settings_changed', {
+						setting: 'skip_animations',
+						value: settings.skipAnimations
+					})}
 			/>
-			<span style="font-size: 0.9em; color: var(--fg-2); flex: 1;">Enabling this will disable animations for drawing cards and end game status.</span>
+			<span style="font-size: 0.9em; color: var(--fg-2); flex: 1;"
+				>Enabling this will disable animations for drawing cards and end game status.</span
+			>
 		</div>
 		<label for="hideFirstCard"> Hide Dealer's First Card: </label>
 		<div style="display: flex; align-items: center; gap: 0.5em;">
@@ -501,9 +520,15 @@
 				id="hideFirstCard"
 				class="checkbox"
 				bind:checked={settings.hideFirstCard}
-				onchange={() => posthog.capture('settings_changed', { setting: 'hide_first_card', value: settings.hideFirstCard })}
+				onchange={() =>
+					posthog.capture('settings_changed', {
+						setting: 'hide_first_card',
+						value: settings.hideFirstCard
+					})}
 			/>
-			<span style="font-size: 0.9em; color: var(--fg-2); flex: 1;">Enabling this will keep the dealer's first card face down until the end of the game.</span>
+			<span style="font-size: 0.9em; color: var(--fg-2); flex: 1;"
+				>Enabling this will keep the dealer's first card face down until the end of the game.</span
+			>
 		</div>
 	</div>
 </div>
@@ -514,7 +539,7 @@
 	class="dialog-bg"
 	hidden={!page.state.settings}
 	style="position: fixed; top: 0; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 999;"
-	onclick={() => replaceState('', { settings: false })}
+	onclick={() => goto('', { state: { settings: false }, shallow: true, replace: true })}
 ></div>
 
 <style>
@@ -542,7 +567,7 @@
 	.button-group {
 		display: flex;
 		flex-wrap: wrap;
-		gap: .25em;
+		gap: 0.25em;
 	}
 	.dialog {
 		position: fixed;
@@ -611,12 +636,12 @@
 	}
 	.score {
 		font-size: 1.5em;
-		text-shadow: 0 0 5px color-mix(in srgb, currentColor, transparent 50%);
+		text-shadow: 0 0 5px color-mix(in srgb, currentColor, transparent 80%);
 		position: absolute;
 	}
 	.button {
 		font: inherit;
-		font-family: var(--font);
+		font-family: var(--font-family);
 		padding: 0.5em 1em;
 		border: none;
 		border-radius: 5px;
@@ -628,7 +653,6 @@
 	@property --color {
 		syntax: '<color>';
 		inherits: true;
-		initial-value: transparent;
 	}
 	.button:has(.checkbox:checked) {
 		background: color-mix(in srgb, var(--color), transparent 50%);

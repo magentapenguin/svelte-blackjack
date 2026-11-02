@@ -1,8 +1,8 @@
 <script lang="ts">
-	import '$lib/themes.scss'
+	import '#lib/themes.scss';
 	import 'inter-ui/inter.css';
 	import 'inter-ui/inter-variable.css';
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.svg';
 
 	let { children } = $props();
 </script>
